@@ -14,10 +14,14 @@ html,body{margin:0;background:#dfe2ee;font-family:'Onest',sans-serif;color:var(-
 .b3{width:820px;height:820px;background:#b9d0ff;left:-240px;bottom:-300px}
 .b4{width:520px;height:520px;background:#c6d9ff;right:-200px;bottom:60px}
 .mark{position:absolute;left:80px;top:262px;z-index:20}
+#band{position:absolute;inset:0;background:var(--accent);z-index:1}
+#blk{position:absolute;inset:0;background:#fff;z-index:2}
+.txt.dark h1{color:#0a0a0a}.txt.dark p{color:#555}
+.dk .pill.a{background:#fff;border:2px solid #0a0a0a;color:#0a0a0a}.dk .pill.e{background:#0a0a0a;color:#fff}
 .scene{position:absolute;inset:0}
-#sc4{z-index:5;clip-path:circle(0px at 190px 1410px)}#sc5{z-index:6}#sc6{z-index:7}
-#txts{position:absolute;inset:0;z-index:2}#shared{position:absolute;inset:0;z-index:3}
-.rim{position:absolute;border-radius:50%;background:var(--accent);z-index:4;opacity:0}
+#sc4{z-index:6;clip-path:circle(0px at 190px 1410px)}#sc5{z-index:7}#sc6{z-index:8}
+#txts{position:absolute;inset:0;z-index:3}#shared{position:absolute;inset:0;z-index:4}
+.rim{position:absolute;border-radius:50%;background:var(--accent);z-index:5;opacity:0}
 .txt{position:absolute;left:80px;top:372px;width:920px}
 .txt h1{margin:0;font-weight:800;font-size:96px;line-height:1.06;letter-spacing:-.035em;position:relative}
 .txt h1 em{font-style:normal;color:var(--accent)}
@@ -66,7 +70,7 @@ svg{display:block}
 #comp .tx b{display:inline-block;width:4px;height:58px;background:var(--accent);margin-left:6px;border-radius:2px}
 #send{position:absolute;right:16px;top:16px;width:88px;height:88px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center}
 .face{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
-.face.front{background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+.face.front{background:#0a0a0a;box-shadow:0 34px 60px -24px rgba(0,0,0,.45)}
 .face.back{transform:rotateY(180deg)}
 .face .lg{position:absolute;left:45px;top:98px;width:210px}
 .face .slash{position:absolute;inset:0}
@@ -77,6 +81,8 @@ svg{display:block}
 <body>
 <div class="stage" id="stage">
   <div class="bg"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="blob b4"></i></div>
+  <div id="band"></div>
+  <div id="blk"><div id="markW" style="position:absolute;left:80px;top:262px"><img src="../lib/icoda-logo.png" alt="icoda" style="height:54px;display:block;filter:brightness(0)"></div></div>
   <div class="mark" id="mark"><img src="../lib/icoda-logo.png" alt="icoda" style="height:54px;display:block"></div>
   <div id="txts"></div>
   <div id="shared" class="scenewrap"><div class="hero" id="h1"></div></div>
@@ -138,7 +144,7 @@ const ico = (n, size, color, sw = 2.2) => `<svg width="${size}" height="${size}"
 
 /* ================= script ================= */
 const SCR = [
-  { key: 'hook', head: 'Lost Your <img src="../lib/stake-logo.png" alt="Stake"> <em>Deal</em>?', headLen: 15, sub: 'Your next one is already here.', min: 5.4, extra: 0 },
+  { key: 'hook', head: 'Lost Your Deals With<br><img src="../lib/stake-logo.png" alt="Stake" style="height:110px;display:block;margin:12px 0 0 -4px">', headLen: 24, sub: 'Your next one is already here.', min: 5.4, extra: 0 },
   { key: 'ending', head: 'Creator <em>Deals</em> Are Ending', sub: 'Many streamers need a new brand at the same time.', min: 6.1, extra: 0 },
   { key: 'first', head: 'First Movers Get <em>More</em> Deals', sub: 'First pick means more deals, and more money.', min: 6.1, extra: 0 },
   { key: 'connect', head: 'We <em>Connect</em> Streamers With Brands', sub: 'Brands that are signing now.', min: 7.4, extra: 0 },
@@ -159,13 +165,14 @@ const scenes = ['#txts', '#txts', '#txts', '#sc4', '#sc5', '#sc6'];
 const txts = SCR.map((s, i) => {
   const d = mk('div', 'txt', `<h1>${s.head}</h1>${s.sub ? `<p>${s.sub}</p>` : ''}`, $(scenes[i]));
   const h = d.querySelector('h1'), p = d.querySelector('p');
+  if (i === 0) { d.classList.add('dark'); h.style.fontSize = '88px'; h.style.whiteSpace = 'nowrap'; }
   const t0 = T[i] + (i === 3 ? .5 : .08);
   enter(h, t0); if (p) enter(p, t0 + .22);
-  if (i < LAST) { const te = T[i] + D[i] - .5; exit(h, te); if (p) exit(p, te + .03); }
+  if (i < LAST) { const te = T[i] + D[i] - (i === 0 ? 1.1 : .5); exit(h, te); if (p) exit(p, te + .03); }
   return { h, p };
 });
-base($('#mark'), { o: 0 }); enter($('#mark'), .1, { d: 1 });
-for (const i of [1, 2, 4, 5]) cue('cut', T[i] + .02);
+base($('#markW'), { o: 0 }); enter($('#markW'), .1, { d: 1 }); base($('#mark'), { o: 0 });
+for (const i of [2, 4, 5]) cue('cut', T[i] + .02);
 cue('drop', T[1] + .05);
 
 /* ================= shared hero (S1-S3) ================= */
@@ -177,24 +184,23 @@ const slot3 = k => [110 + 140 * k, 520];
 
 /* S1: the Stake deal is a token on a timer; it runs out, the logo is struck through, the token flips into a streamer */
 const TK = mk('div', '', '', H1, 'position:absolute;left:310px;top:170px;width:300px;height:300px;transform-style:preserve-3d');
-const front = mk('div', 'face front', '<img class="lg" src="../lib/stake-logo.png" alt="Stake"><svg class="slash" viewBox="0 0 300 300"><path id="sl" d="M72 226L228 74" stroke="#e5484d" stroke-width="15" stroke-linecap="round" fill="none"/></svg>', TK);
+const front = mk('div', 'face front', '<img class="lg" src="../lib/stake-logo-white.png" alt="Stake"><svg class="slash" viewBox="0 0 300 300"><path id="sl" d="M72 226L228 74" stroke="#ffffff" stroke-width="16" stroke-linecap="round" fill="none"/></svg>', TK);
 const back = mk('div', 'face back', GLYPH, TK); back.style.background = `linear-gradient(145deg,${COLS[0][0]},${COLS[0][1]})`;
 const lg = front.querySelector('.lg'), sl = $('#sl'); base(TK, { o: 0 }); base(lg, { o: 1 }); sl.style.strokeDasharray = 240; 
 const RGC = 2 * Math.PI * 170;
-const RG = mk('div', '', `<svg width="360" height="360" viewBox="0 0 360 360"><circle cx="180" cy="180" r="170" fill="none" stroke="#e6e9f3" stroke-width="12"/><circle id="rgc" cx="180" cy="180" r="170" fill="none" stroke="#07bd47" stroke-width="12" stroke-linecap="round" stroke-dasharray="${RGC}"/></svg>`, H1, 'position:absolute;left:280px;top:140px;width:360px;height:360px'); base(RG, { o: 0, r: -90 });
-const st1 = mk('div', '', '<div class="pill a">Creator deal · Active</div><div class="pill e">Creator deal · Ended</div>', H1, 'position:absolute;left:200px;top:520px;width:520px;height:76px'); base(st1, { o: 0 });
+const RG = mk('div', '', `<svg width="360" height="360" viewBox="0 0 360 360"><circle cx="180" cy="180" r="170" fill="none" stroke="rgba(10,10,10,.1)" stroke-width="12"/><circle id="rgc" cx="180" cy="180" r="170" fill="none" stroke="#0a0a0a" stroke-width="12" stroke-linecap="round" stroke-dasharray="${RGC}"/></svg>`, H1, 'position:absolute;left:280px;top:140px;width:360px;height:360px'); base(RG, { o: 0, r: -90 });
+const st1 = mk('div', '', '<div class="pill a">Creator deal · Active</div><div class="pill e">Creator deal · Ended</div>', H1, 'position:absolute;left:200px;top:520px;width:520px;height:76px'); st1.classList.add('dk'); base(st1, { o: 0 });
 const pA = st1.children[0], pE = st1.children[1]; base(pA, { o: 1 }); base(pE, { o: 0 });
 A(TK, .55, 1.0, (c, e, p) => { c.o = cl(p * 4); c.s = lerp(.6, 1, e); c.y = 50 * (1 - e); }, E.bounce); cue('card', .65);
 A(RG, .75, .6, (c, e, p) => { c.o = p; c.r = -90; c.s = lerp(.9, 1, e); }, E.soft);
 enter(st1, 1.0, { d: .9, y: 30 });
 // the timer runs out
-tw('ring', 1.25, 1.15, (e, p) => { const g = [7, 189, 71], r = [229, 72, 77], m = g.map((v, i) => Math.round(lerp(v, r[i], p)));
-  const c = $('#rgc'); c.style.strokeDashoffset = RGC * e; c.setAttribute('stroke', `rgb(${m})`); }, E.inOut); cue('count', 1.25, { d: 1.15 });
+tw('ring', 1.25, 1.15, (e, p) => { $('#rgc').style.strokeDashoffset = RGC * e; }, E.inOut); cue('count', 1.25, { d: 1.15 });
 // ended: the logo is struck through, the label flips, the token shudders
 A(pA, 2.5, .3, (c, e, p) => { c.o = 1 - p; c.y = 8 * e; }, E.cubicIn);
 A(pE, 2.5, .6, (c, e, p) => { c.o = cl(p * 3); c.s = lerp(.75, 1, e); c.y = -8 * (1 - e); }, E.bounce);
 tw('strike', 2.5, .5, (e) => { sl.style.strokeDashoffset = 240 * (1 - e); sl.style.opacity = e > 0 ? 1 : 0; }, E.expoOut); cue('pop', 2.55);
-A(lg, 2.5, .6, (c, e, p) => { c.o = 1 - .6 * p; }, E.lin);
+A(lg, 2.5, .6, (c, e, p) => { c.o = 1 - .72 * p; }, E.lin);
 A(TK, 2.5, .6, (c, e, p) => { c.o = 1; c.s = 1; c.y = 0; c.x = 12 * Math.sin(p * 20) * (1 - p); }, E.lin);
 // token flips and flies into the first avatar slot (always a circle, uniform scale)
 const AX = slot2(A0)[0] - 460, AY = slot2(A0)[1] - 320, AS = SZ / 300;
@@ -203,6 +209,12 @@ A(RG, 3.0, .5, (c, e, p) => { c.o = 1 - p; c.r = -90; c.s = lerp(1, .8, e); }, E
 A(TK, 3.0, 1.25, (c, e, p) => { c.o = 1; const q = E.inOut(p); c.ry = 180 * q; c.x = AX * e; c.y = AY * e - 70 * Math.sin(Math.PI * q); c.s = lerp(1, AS, e); }, E.expoInOut);
 A(TK, 4.22, .1, (c, e, p) => { c.o = 1 - p; c.ry = 180; c.x = AX; c.y = AY; c.s = AS; }, E.lin);
 cue('cut', 3.0);
+const WV0 = 4.3, WVD = 1.3, blk = $('#blk'), band = $('#band');
+const edgeP = (p, x) => lerp(2060, -240, E.expoInOut(p)) + 72 * Math.sin(Math.PI * p) * Math.sin(x / 140 - p * 9);
+const poly = (p, off) => { const pts = ['-80px -400px', '1160px -400px']; for (let x = 1160; x >= -80; x -= 40) pts.push(`${x}px ${edgeP(p, x) + off}px`); return `polygon(${pts.join(',')})`; };
+tw('wave', WV0, WVD, (e, p) => { blk.style.clipPath = poly(p, 0); band.style.clipPath = poly(p, 84); band.style.opacity = p >= 1 ? 0 : 1; blk.style.visibility = p >= 1 ? 'hidden' : 'visible'; }, E.lin);
+A($('#mark'), WV0, WVD, (c, e, p) => { c.o = cl((330 - edgeP(p, 200)) / 60); }, E.lin);
+cue('cut', WV0 - .05);
 
 /* avatars + badges */
 const AV = [];
