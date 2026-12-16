@@ -90,7 +90,6 @@ svg{display:block}
 
   <div class="scene" id="sc4"><div class="bg"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="blob b4"></i></div>
     <div class="hero" id="h4"><svg class="abs" id="svg4" style="left:0;top:0" width="920" height="640" viewBox="0 0 920 640"></svg></div></div>
-  <div class="scene" id="sc5"><div class="hero" id="h5"></div></div>
   <div class="scene" id="sc6"><div class="hero" id="h6" style="top:620px;height:900px"></div></div>
   <div id="guides" class="guides" style="display:none"><i style="top:0;height:230px"></i><i style="top:1590px;height:330px"></i></div>
 </div>
@@ -148,7 +147,6 @@ const SCR = [
   { key: 'ending', head: 'US Creators Are <em>Free</em> Agents Now', sub: 'Brands that sign them now win their audience.', min: 6.1, extra: 0 },
   { key: 'first', head: 'The First Brands <em>Win</em> The Audience', sub: 'Sign first, and thousands of their players follow.', min: 6.1, extra: 0 },
   { key: 'connect', head: 'We <em>Connect</em> Brands With US Creators', sub: 'Creators who are free to sign now.', min: 6.8, extra: 0 },
-  { key: 'tell', head: 'Tell Us <em>Three</em> Things', sub: 'We’ll come back with the best creators.', min: 4.0, extra: 0 },
   { key: 'cta', head: 'DM Us “<em>DEAL</em>”', sub: '', min: 10.4, extra: 0 },
 ];
 const BPM = 88, B = 60 / BPM, strip = h => h.replace(/<[^>]+>/g, '');
@@ -161,7 +159,7 @@ SCR.forEach((s, i) => {
 const TOTAL = acc + .6, LAST = SCR.length - 1;
 
 /* ---- texts ---- */
-const scenes = ['#txts', '#txts', '#txts', '#sc4', '#sc5', '#sc6'];
+const scenes = ['#txts', '#txts', '#txts', '#sc4', '#sc6'];
 const txts = SCR.map((s, i) => {
   const d = mk('div', 'txt', `<h1>${s.head}</h1>${s.sub && i !== 0 ? `<p>${s.sub}</p>` : ''}`, $(scenes[i]));
   const h = d.querySelector('h1'), p = d.querySelector('p');
@@ -172,7 +170,7 @@ const txts = SCR.map((s, i) => {
   return { h, p };
 });
 base($('#markW'), { o: 0 }); enter($('#markW'), .1, { d: 1 }); base($('#mark'), { o: 0 });
-for (const i of [2, 4, 5]) cue('cut', T[i] + .02);
+for (const i of [2, 4]) cue('cut', T[i] + .02);
 cue('drop', T[1] + .05);
 
 /* ================= shared hero (S1-S3) ================= */
@@ -357,23 +355,9 @@ const PX = 80 + slot3(0)[0], PY = 890 + slot3(0)[1], sc4 = $('#sc4'), rim = $('#
   A(svg, T[3] + D[3] - .55, .4, (c, e, p) => { c.o = 1 - p; }, E.cubicIn); base(svg, { o: 1 });
 }
 
-/* ================= S5: three badges, centred ================= */
-const H5 = $('#h5'), BUBS = [['tv', 'your brand', 520], ['pin', 'the states you target', 660], ['eye', 'your budget', 560]], BY = [110, 250, 390];
-const b5 = BUBS.map(([ic, tx, w], k) => {
-  const b = mk('div', 'badge5', `<div class="ic5">${ico(ic, 44, '#3946f4', 2.3)}</div><span>${tx}</span>`, H5, `left:${(920 - w) / 2}px;top:${BY[k]}px;width:${w}px`); base(b, { o: 0 });
-  const t = T[4] + .4 + k * .3;
-  A(b, t, .9, (c, e, p) => { c.o = cl(p * 4); c.y = 54 * (1 - e); c.s = lerp(.6, 1, e); c.b = 10 * (1 - p); }, E.bounce); cue('pop', t + .05);
-  return b;
-});
-// S5 -> S6: the badges pour into the message field
-{
-  const t0 = T[4] + D[4] - .85, ty = 1180 - 890, cyy = BY.map(y => y + 56);
-  b5.forEach((b, k) => A(b, t0 + k * .09, .75, (c, e, p) => { c.o = 1 - cl((p - .55) / .45); c.y = (ty - cyy[k]) * e; c.s = lerp(1, .28, e); c.b = 6 * p; }, E.expoIn));
-}
-
 /* ================= S6: DM us "DEAL" ================= */
 {
-  const H6 = $('#h6'), t0 = T[5];
+  const H6 = $('#h6'), t0 = T[4];
   const head = mk('div', 'abs', `<div style="display:flex;align-items:center;gap:22px"><div style="width:84px;height:84px;border-radius:50%;background:linear-gradient(145deg,#6f7bff,#3946f4);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 24px -10px rgba(57,70,244,.6)">${ico('up', 0, '#fff')}<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.5 7.2L4 20l1-4.6A8 8 0 1121 12z"/></svg></div>
     <div><img src="../lib/icoda-logo.png" style="height:40px;display:block"><div style="position:relative;height:40px;width:220px;font-weight:600;font-size:33px;margin-top:6px"><span id="stOn" style="position:absolute;left:0;color:var(--muted)">online</span><span id="stTy" style="position:absolute;left:0;color:var(--accent);opacity:0">typing…</span></div></div></div>`, H6, 'left:20px;top:0'); base(head, { o: 0 });
   enter(head, t0 + .45, { d: .9, y: 30 });
@@ -396,7 +380,7 @@ const b5 = BUBS.map(([ic, tx, w], k) => {
   const tp = mk('div', 'bub in dots', '<i></i><i></i><i></i>', H6, 'left:20px;top:318px;width:170px;height:96px;padding:0 26px'); base(tp, { o: 0 });
   A(tp, t0 + 3.75, .7, (c, e, p) => { c.o = cl(p * 4); c.x = -30 * (1 - e); c.y = 20 * (1 - e); c.s = lerp(.5, 1, e); }, E.bounce); cue('pop', t0 + 3.8);
   ticks.push(t => { $$('#h6 .dots i').forEach((d, k) => { d.style.transform = `translateY(${-8 * Math.max(0, Math.sin((t * 5.2) - k * .7))}px)`; }); });
-  const row = mk('div', 'abs', `<div id="arr" style="width:112px;height:112px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;box-shadow:0 24px 50px -14px rgba(57,70,244,.6)">${ico('up', 62, '#fff', 2.4)}</div><div style="font-weight:600;font-size:48px;color:var(--ink2)">and we’ll send the best deals<br>with creators for the US</div>`, H6, 'left:90px;top:760px;display:flex;align-items:center;gap:26px'); base(row, { o: 0 });
+  const row = mk('div', 'abs', `<div id="arr" style="width:112px;height:112px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;box-shadow:0 24px 50px -14px rgba(57,70,244,.6)">${ico('down', 62, '#fff', 2.4)}</div><div style="font-weight:600;font-size:48px;color:var(--ink2)">and we’ll send the best deals<br>with creators for the US</div>`, H6, 'left:90px;top:760px;display:flex;align-items:center;gap:26px'); base(row, { o: 0 });
   enter(row, t0 + 4.2, { d: 1, y: 40 }); cue('logo', t0 + 4.25);
   // hand-off: everything clears, then the Social Monitoring offer is revealed on a radar pulse
   const TR = t0 + 6.2, S = TR + .55, CX = 460, CY = 210;
@@ -416,7 +400,7 @@ const b5 = BUBS.map(([ic, tx, w], k) => {
   });
   const orT = mk('div', 'abs', 'Or use', H6, 'left:0;top:420px;width:920px;text-align:center;font-weight:600;font-size:52px;color:var(--muted)'); base(orT, { o: 0 });
   const ttl = mk('div', 'abs', 'Social Monitoring Tool<br><span style="color:var(--accent)">by ICODA</span>', H6, 'left:0;top:492px;width:920px;text-align:center;font-weight:800;font-size:80px;line-height:1.08;letter-spacing:-.02em'); base(ttl, { o: 0 });
-  const dmp = mk('div', 'abs', `<div style="display:inline-flex;align-items:center;gap:18px;padding:0 44px;height:104px;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-size:46px;box-shadow:0 24px 50px -14px rgba(57,70,244,.6)">${ico('up', 44, '#fff', 2.6)}DM to receive details</div>`, H6, 'left:0;top:760px;width:920px;text-align:center'); base(dmp, { o: 0 });
+  const dmp = mk('div', 'abs', `<div style="display:inline-flex;align-items:center;gap:18px;padding:0 44px;height:104px;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-size:46px;box-shadow:0 24px 50px -14px rgba(57,70,244,.6)">${ico('down', 44, '#fff', 2.6)}DM to receive details</div>`, H6, 'left:0;top:760px;width:920px;text-align:center'); base(dmp, { o: 0 });
   enter(orT, S + 1.0, { d: .8, y: 30 }); enter(ttl, S + 1.15, { d: 1.0, y: 50 }); cue('card', S + 1.2);
   popIn(dmp, S + 1.9, { d: .8, from: .6 }); cue('pop', S + 1.95); cue('logo', S + 2.0);
   ticks.push(t => { const u = t - (t0 + 5.4); $('#arr').style.transform = u > 0 ? `translateY(${Math.sin(u * 3.4) * 12}px)` : 'none'; });
