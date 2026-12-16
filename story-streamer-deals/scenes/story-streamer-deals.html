@@ -65,6 +65,13 @@ svg{display:block}
 #comp .tx{position:absolute;left:44px;top:0;height:120px;display:flex;align-items:center;font-size:52px;font-weight:700;color:var(--ink);letter-spacing:.02em}
 #comp .tx b{display:inline-block;width:4px;height:58px;background:var(--accent);margin-left:6px;border-radius:2px}
 #send{position:absolute;right:16px;top:16px;width:88px;height:88px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center}
+.face{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.face.front{background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+.face.back{transform:rotateY(180deg)}
+.face .lg{position:absolute;left:45px;top:98px;width:210px}
+.face .slash{position:absolute;inset:0}
+.badge5{position:absolute;height:112px;border-radius:999px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);display:flex;align-items:center;gap:22px;padding:0 36px 0 18px;font-weight:700;font-size:46px;letter-spacing:-.02em;white-space:nowrap}
+.ic5{width:76px;height:76px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center;flex:none}
 .guides i{position:absolute;left:0;right:0;background:rgba(229,72,77,.22);border:2px dashed var(--red);z-index:50}
 </style></head>
 <body>
@@ -98,11 +105,11 @@ const E = { lin: p => p, expoOut: p => p >= 1 ? 1 : 1 - Math.pow(2, -10 * p), ex
   spring: sp(.74, 13), soft: sp(.86, 12), bounce: sp(.55, 14) };
 const cur = el => { let s = STATE.get(el); if (!s) { s = {}; STATE.set(el, s); } return s; };
 const base = (el, o) => { BASE.set(el, o); cur(el); };
-const baseOf = el => ({ o: 0, x: 0, y: 0, s: 1, r: 0, b: 0, g: 0, w: null, h: null, br: null, ...(BASE.get(el) || {}) });
+const baseOf = el => ({ o: 0, x: 0, y: 0, s: 1, r: 0, b: 0, g: 0, ry: 0, w: null, h: null, br: null, ...(BASE.get(el) || {}) });
 function A(el, t, d, fn, ease = E.lin) { cur(el); tws.push({ t, d, ease, el, fn, state: true }); }       // state tween
 function tw(key, t, d, fn, ease = E.lin) { const first = !seen.has(key); seen.add(key); tws.push({ t, d, ease, fn, first }); }  // custom DOM tween
 function apply(el, c) {
-  el.style.opacity = c.o; el.style.transform = `translate(${c.x}px,${c.y}px) rotate(${c.r}deg) scale(${c.s})`;
+  el.style.opacity = c.o; el.style.transform = (c.ry ? `perspective(1100px) ` : '') + `translate(${c.x}px,${c.y}px) rotate(${c.r}deg) scale(${c.s})` + (c.ry ? ` rotateY(${c.ry}deg)` : '');
   const f = (c.b > .05 ? `blur(${c.b}px) ` : '') + (c.g > .01 ? `grayscale(${c.g})` : ''); el.style.filter = f || 'none';
   if (c.w != null) el.style.width = c.w + 'px'; if (c.h != null) el.style.height = c.h + 'px'; if (c.br != null) el.style.borderRadius = c.br + 'px';
 }
@@ -135,7 +142,7 @@ const SCR = [
   { key: 'ending', head: 'Creator <em>Deals</em> Are Ending', sub: 'Many streamers need a new brand at the same time.', min: 6.1, extra: 0 },
   { key: 'first', head: 'First Movers Get <em>More</em> Deals', sub: 'First pick means more deals, and more money.', min: 6.1, extra: 0 },
   { key: 'connect', head: 'We <em>Connect</em> Streamers With Brands', sub: 'Brands that are signing now.', min: 7.4, extra: 0 },
-  { key: 'tell', head: 'Tell Us <em>Three</em> Things', sub: 'We’ll come back with what’s available for you.', min: 8, extra: 'where you stream your average viewers the states you’re in'.length },
+  { key: 'tell', head: 'Tell Us <em>Three</em> Things', sub: 'We’ll come back with what’s available for you.', min: 6.1, extra: Math.round('where you stream your average viewers the states you’re in'.length / 2) },
   { key: 'cta', head: 'DM Us “<em>DEAL</em>”', sub: '', min: 6, extra: 0 },
 ];
 const BPM = 88, B = 60 / BPM, strip = h => h.replace(/<[^>]+>/g, '');
@@ -168,22 +175,34 @@ const slot2 = i => [GX(i % 4), GY(Math.floor(i / 4))];
 const A0 = 5, Q_ORDER = [5, 6, 4, 9, 1, 10], REST = [0, 2, 3, 7, 8, 11];
 const slot3 = k => [110 + 140 * k, 520];
 
-/* S1 deal card */
-const deal = mk('div', 'card', `<div class="in"><img src="../lib/stake-logo.png" alt="Stake"><div class="t">Creator deal</div></div>
-  <div class="state"><div class="pill a" id="pA">Active</div><div class="pill e" id="pE">Ended</div></div>`, H1); deal.id = 'deal';
-base(deal, { o: 0, x: 40, y: 170, w: 840, h: 280, br: 34 });
-const dealIn = deal.querySelector('.in'), pA = $('#pA'), pE = $('#pE'); base(pA, { o: 1 }); base(pE, { o: 0 }); base(dealIn, { o: 1 });
-enter(deal, .7, { d: 1.1, y: 90, s: .94, b: 10 }); cue('card', .8);
-A(deal, .7, 1.1, (c, e) => { c.x = 40; c.y = lerp(260, 170, e); c.w = 840; c.h = 280; c.br = 34; }, E.soft);
-A(pA, 2.0, .35, (c, e, p) => { c.o = 1 - p; c.s = lerp(1, .8, e); }, E.cubicIn);
-A(pE, 2.0, .6, (c, e, p) => { c.o = cl(p * 3); c.s = lerp(.7, 1, e); }, E.bounce); cue('pop', 2.05);
-A(deal, 2.0, .6, (c, e, p) => { c.x = 40 + 12 * Math.sin(p * 18) * (1 - p); c.y = 170; c.w = 840; c.h = 280; c.br = 34; c.o = 1; c.g = e * .85; }, E.lin);
-// morph card -> avatar0 (shared element)
-const a0x = slot2(A0)[0] - SZ / 2, a0y = slot2(A0)[1] - SZ / 2;
-A(dealIn, 3.1, .35, (c, e, p) => { c.o = 1 - p; }, E.cubicIn);
-A(deal, 3.1, 1.15, (c, e) => { c.x = lerp(40, a0x, e); c.y = lerp(170, a0y, e); c.w = lerp(840, SZ, e); c.h = lerp(280, SZ, e); c.br = lerp(34, SZ / 2, e); c.o = 1; c.g = .85; c.s = 1 + .0; }, E.expoInOut);
-A(deal, 4.4, .3, (c, e, p) => { c.x = a0x; c.y = a0y; c.w = SZ; c.h = SZ; c.br = SZ / 2; c.g = .85; c.o = 1 - p; }, E.lin);
-cue('cut', 3.1);
+/* S1: the Stake deal is a token on a timer; it runs out, the logo is struck through, the token flips into a streamer */
+const TK = mk('div', '', '', H1, 'position:absolute;left:310px;top:170px;width:300px;height:300px;transform-style:preserve-3d');
+const front = mk('div', 'face front', '<img class="lg" src="../lib/stake-logo.png" alt="Stake"><svg class="slash" viewBox="0 0 300 300"><path id="sl" d="M72 226L228 74" stroke="#e5484d" stroke-width="15" stroke-linecap="round" fill="none"/></svg>', TK);
+const back = mk('div', 'face back', GLYPH, TK); back.style.background = `linear-gradient(145deg,${COLS[0][0]},${COLS[0][1]})`;
+const lg = front.querySelector('.lg'), sl = $('#sl'); base(TK, { o: 0 }); base(lg, { o: 1 }); sl.style.strokeDasharray = 240; 
+const RGC = 2 * Math.PI * 170;
+const RG = mk('div', '', `<svg width="360" height="360" viewBox="0 0 360 360"><circle cx="180" cy="180" r="170" fill="none" stroke="#e6e9f3" stroke-width="12"/><circle id="rgc" cx="180" cy="180" r="170" fill="none" stroke="#07bd47" stroke-width="12" stroke-linecap="round" stroke-dasharray="${RGC}"/></svg>`, H1, 'position:absolute;left:280px;top:140px;width:360px;height:360px'); base(RG, { o: 0, r: -90 });
+const st1 = mk('div', '', '<div class="pill a">Creator deal · Active</div><div class="pill e">Creator deal · Ended</div>', H1, 'position:absolute;left:200px;top:520px;width:520px;height:76px'); base(st1, { o: 0 });
+const pA = st1.children[0], pE = st1.children[1]; base(pA, { o: 1 }); base(pE, { o: 0 });
+A(TK, .55, 1.0, (c, e, p) => { c.o = cl(p * 4); c.s = lerp(.6, 1, e); c.y = 50 * (1 - e); }, E.bounce); cue('card', .65);
+A(RG, .75, .6, (c, e, p) => { c.o = p; c.r = -90; c.s = lerp(.9, 1, e); }, E.soft);
+enter(st1, 1.0, { d: .9, y: 30 });
+// the timer runs out
+tw('ring', 1.25, 1.15, (e, p) => { const g = [7, 189, 71], r = [229, 72, 77], m = g.map((v, i) => Math.round(lerp(v, r[i], p)));
+  const c = $('#rgc'); c.style.strokeDashoffset = RGC * e; c.setAttribute('stroke', `rgb(${m})`); }, E.inOut); cue('count', 1.25, { d: 1.15 });
+// ended: the logo is struck through, the label flips, the token shudders
+A(pA, 2.5, .3, (c, e, p) => { c.o = 1 - p; c.y = 8 * e; }, E.cubicIn);
+A(pE, 2.5, .6, (c, e, p) => { c.o = cl(p * 3); c.s = lerp(.75, 1, e); c.y = -8 * (1 - e); }, E.bounce);
+tw('strike', 2.5, .5, (e) => { sl.style.strokeDashoffset = 240 * (1 - e); sl.style.opacity = e > 0 ? 1 : 0; }, E.expoOut); cue('pop', 2.55);
+A(lg, 2.5, .6, (c, e, p) => { c.o = 1 - .6 * p; }, E.lin);
+A(TK, 2.5, .6, (c, e, p) => { c.o = 1; c.s = 1; c.y = 0; c.x = 12 * Math.sin(p * 20) * (1 - p); }, E.lin);
+// token flips and flies into the first avatar slot (always a circle, uniform scale)
+const AX = slot2(A0)[0] - 460, AY = slot2(A0)[1] - 320, AS = SZ / 300;
+A(st1, 3.0, .4, (c, e, p) => { c.o = 1 - p; c.y = 14 * e; }, E.cubicIn);
+A(RG, 3.0, .5, (c, e, p) => { c.o = 1 - p; c.r = -90; c.s = lerp(1, .8, e); }, E.cubicIn);
+A(TK, 3.0, 1.25, (c, e, p) => { c.o = 1; const q = E.inOut(p); c.ry = 180 * q; c.x = AX * e; c.y = AY * e - 70 * Math.sin(Math.PI * q); c.s = lerp(1, AS, e); }, E.expoInOut);
+A(TK, 4.22, .1, (c, e, p) => { c.o = 1 - p; c.ry = 180; c.x = AX; c.y = AY; c.s = AS; }, E.lin);
+cue('cut', 3.0);
 
 /* avatars + badges */
 const AV = [];
@@ -198,7 +217,7 @@ const dist = i => Math.hypot(slot2(i)[0] - slot2(A0)[0], slot2(i)[1] - slot2(A0)
 // S2: avatar0 is the card's circle; the rest bloom out of it
 {
   const t0 = T[1];
-  const a = AV[A0]; A(a.w, 4.25, .35, (c, e, p) => { c.o = p; }, E.lin);
+  const a = AV[A0]; A(a.w, 4.2, .12, (c, e, p) => { c.o = p; }, E.lin);
   AV.forEach(v => {
     if (v.i === A0) return;
     const dx = slot2(A0)[0] - slot2(v.i)[0], dy = slot2(A0)[1] - slot2(v.i)[1], dl = .18 + dist(v.i) / 1400;
@@ -213,7 +232,8 @@ const dist = i => Math.hypot(slot2(i)[0] - slot2(A0)[0], slot2(i)[1] - slot2(A0)
   });
   cue('card', t0 + 1.6); cue('pop', t0 + 3.0); cue('pop', t0 + 3.4); cue('pop', t0 + 3.8);
 }
-const ch2 = mk('div', 'chipb', `${ico('search', 42, '#3946f4', 2.4)}<span>Looking for a new brand</span>`, H1); ch2.style.left = '250px'; ch2.style.top = '568px'; base(ch2, { o: 0 });
+const ch2w = mk('div', '', '', H1, 'position:absolute;left:0;top:572px;width:920px;display:flex;justify-content:center');
+const ch2 = mk('div', 'chipb', `${ico('search', 42, '#3946f4', 2.4)}<span>Looking for a new brand</span>`, ch2w, 'position:relative'); base(ch2, { o: 0 });
 popIn(ch2, T[1] + 4.0, { from: .7, d: .7 }); cue('card', T[1] + 4.05); exit(ch2, T[2] - .45);
 // S2 -> S3: the crowd lines up into a queue (shared elements)
 {
@@ -322,23 +342,18 @@ const PX = 80 + slot3(0)[0], PY = 890 + slot3(0)[1], sc4 = $('#sc4'), rim = $('#
   A(svg, T[3] + D[3] - .55, .4, (c, e, p) => { c.o = 1 - p; }, E.cubicIn); base(svg, { o: 1 });
 }
 
-/* ================= S5: the three things (chat bubbles) ================= */
-const H5 = $('#h5'), BUBS = [['tv', 'where you stream', 560], ['eye', 'your average viewers', 640], ['pin', 'the states you’re in', 600]], BY = [30, 170, 310];
+/* ================= S5: three badges, centred ================= */
+const H5 = $('#h5'), BUBS = [['tv', 'where you stream', 580], ['eye', 'your average viewers', 700], ['pin', 'the states you’re in', 680]], BY = [110, 250, 390];
 const b5 = BUBS.map(([ic, tx, w], k) => {
-  const b = mk('div', 'bub', `${ico(ic, 52, '#fff', 2.2)}<span>${tx}</span>`, H5, `left:${920 - w}px;top:${BY[k]}px;width:${w}px`); base(b, { o: 0 });
-  const t = T[4] + .7 + k * 1.3;
-  A(b, t, 1.0, (c, e, p) => { c.o = cl(p * 4); c.x = 80 * (1 - e); c.y = 60 * (1 - e); c.s = lerp(.55, 1, e); }, E.bounce); cue('pop', t + .05);
+  const b = mk('div', 'badge5', `<div class="ic5">${ico(ic, 44, '#3946f4', 2.3)}</div><span>${tx}</span>`, H5, `left:${(920 - w) / 2}px;top:${BY[k]}px;width:${w}px`); base(b, { o: 0 });
+  const t = T[4] + .55 + k * .42;
+  A(b, t, .9, (c, e, p) => { c.o = cl(p * 4); c.y = 54 * (1 - e); c.s = lerp(.6, 1, e); c.b = 10 * (1 - p); }, E.bounce); cue('pop', t + .05);
   return b;
 });
-const typ = mk('div', 'bub in dots', '<i></i><i></i><i></i>', H5, 'left:0;top:455px;width:170px;height:96px;padding:0 26px'); base(typ, { o: 0 });
-A(typ, T[4] + 4.7, .7, (c, e, p) => { c.o = cl(p * 4); c.s = lerp(.5, 1, e); }, E.bounce); cue('pop', T[4] + 4.75);
-ticks.push(t => { $$('#h5 .dots i').forEach((d, k) => { d.style.transform = `translateY(${-8 * Math.max(0, Math.sin((t * 5.2) - k * .7))}px)`; }); });
-// S5 -> S6: the bubbles pour into the message field
+// S5 -> S6: the badges pour into the message field
 {
-  const t0 = T[4] + D[4] - .85;
-  A(typ, t0 - .1, .35, (c, e, p) => { c.o = 1 - p; c.s = 1; }, E.cubicIn);
-  const cx = [640, 600, 620], cyy = [86, 226, 366], tx = 460, ty = 1180 - 890;
-  b5.forEach((b, k) => A(b, t0 + k * .09, .75, (c, e, p) => { c.o = 1 - cl((p - .55) / .45); c.x = (tx - cx[k]) * e; c.y = (ty - cyy[k]) * e; c.s = lerp(1, .28, e); c.b = 6 * p; }, E.expoIn));
+  const t0 = T[4] + D[4] - .85, ty = 1180 - 890, cyy = BY.map(y => y + 56);
+  b5.forEach((b, k) => A(b, t0 + k * .09, .75, (c, e, p) => { c.o = 1 - cl((p - .55) / .45); c.y = (ty - cyy[k]) * e; c.s = lerp(1, .28, e); c.b = 6 * p; }, E.expoIn));
 }
 
 /* ================= S6: DM us "DEAL" ================= */
