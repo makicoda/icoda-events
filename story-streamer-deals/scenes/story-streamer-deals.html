@@ -144,11 +144,11 @@ const ico = (n, size, color, sw = 2.2) => `<svg width="${size}" height="${size}"
 
 /* ================= script ================= */
 const SCR = [
-  { key: 'hook', head: 'Lost Your Deals With<div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:10px"><img src="../lib/stake-logo.png" alt="Stake" style="height:110px;display:block"><span style="font-size:104px;line-height:1">?</span></div>', headLen: 25, sub: 'Your next one is already here.', min: 7.3, extra: 0 },
+  { key: 'hook', head: 'Lost Your Deals With<div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:10px"><img src="../lib/stake-logo.png" alt="Stake" style="height:110px;display:block"><span style="font-size:104px;line-height:1">?</span></div>', headLen: 25, sub: 'Your next one is already here.', min: 6.5, extra: 0 },
   { key: 'ending', head: 'Creator <em>Deals</em> Are Ending', sub: 'Many streamers need a new brand at the same time.', min: 6.1, extra: 0 },
   { key: 'first', head: 'First Movers Get <em>More</em> Deals', sub: 'First pick means more deals, and more money.', min: 6.1, extra: 0 },
   { key: 'connect', head: 'We <em>Connect</em> Streamers With Brands', sub: 'Brands that are signing now.', min: 7.4, extra: 0 },
-  { key: 'tell', head: 'Tell Us <em>Three</em> Things', sub: 'We’ll come back with what’s available for you.', min: 5.4, extra: 0 },
+  { key: 'tell', head: 'Tell Us <em>Three</em> Things', sub: 'We’ll come back with options.', min: 4.0, extra: 0 },
   { key: 'cta', head: 'DM Us “<em>DEAL</em>”', sub: '', min: 6, extra: 0 },
 ];
 const BPM = 88, B = 60 / BPM, strip = h => h.replace(/<[^>]+>/g, '');
@@ -194,8 +194,8 @@ const pA = st1.children[0], pE = st1.children[1]; base(pA, { o: 1 }); base(pE, {
 A(TK, .35, 1.0, (c, e, p) => { c.o = cl(p * 4); c.s = lerp(.6, 1, e); c.y = 50 * (1 - e); }, E.bounce); cue('card', .45);
 A(RG, .5, .6, (c, e, p) => { c.o = p; c.r = -90; c.s = lerp(.9, 1, e); }, E.soft);
 enter(st1, .7, { d: .9, y: 30 });
-const sub1 = mk('div', '', SCR[0].sub, H1, 'position:absolute;left:0;top:430px;width:920px;text-align:center;font-weight:500;font-size:54px;color:#555'); base(sub1, { o: 0 });
-enter(sub1, 4.05, { d: 1.0, y: 30 }); exit(sub1, T[0] + D[0] - 1.25);
+const sub1 = mk('div', '', SCR[0].sub, H1, 'position:absolute;left:0;top:560px;width:920px;text-align:center;font-weight:500;font-size:54px;color:#555'); base(sub1, { o: 0 });
+enter(sub1, 2.95, { d: .9, y: 30 }); exit(sub1, T[0] + D[0] - 1.35);
 // the timer runs out
 tw('ring', 1.0, 1.1, (e, p) => { $('#rgc').style.strokeDashoffset = RGC * e; }, E.inOut); cue('count', 1.0, { d: 1.1 });
 // ended: the logo is struck through, the label flips, the token shudders
@@ -205,13 +205,14 @@ tw('strike', 2.2, .5, (e) => { sl.style.strokeDashoffset = 240 * (1 - e); sl.sty
 A(lg, 2.2, .6, (c, e, p) => { c.o = 1 - .72 * p; }, E.lin);
 A(TK, 2.2, .6, (c, e, p) => { c.o = 1; c.s = 1; c.y = 0; c.x = 12 * Math.sin(p * 20) * (1 - p); }, E.lin);
 // token flips and flies into the first avatar slot (always a circle, uniform scale)
+const WV0 = T[0] + D[0] - 1.15, FS = WV0 - .5;
 const AX = slot2(A0)[0] - 460, AY = slot2(A0)[1] - 320, AS = SZ / 300;
-A(st1, 2.75, .4, (c, e, p) => { c.o = 1 - p; c.y = 14 * e; }, E.cubicIn);
-A(RG, 2.75, .5, (c, e, p) => { c.o = 1 - p; c.r = -90; c.s = lerp(1, .8, e); }, E.cubicIn);
-A(TK, 2.75, 1.2, (c, e, p) => { c.o = 1; const q = E.inOut(p); c.ry = 180 * q; c.x = AX * e; c.y = AY * e - 70 * Math.sin(Math.PI * q); c.s = lerp(1, AS, e); }, E.expoInOut);
-A(TK, 3.95, .01, (c) => { c.o = 0; c.ry = 180; c.x = AX; c.y = AY; c.s = AS; }, E.lin);   // hard swap: opacity < 1 would flatten the 3D flip
-cue('cut', 2.75);
-const WV0 = T[0] + D[0] - 1.15, WVD = 1.3, blk = $('#blk'), band = $('#band');
+A(st1, 2.85, .35, (c, e, p) => { c.o = 1 - p; c.y = 14 * e; }, E.cubicIn);
+A(RG, FS, .5, (c, e, p) => { c.o = 1 - p; c.r = -90; c.s = lerp(1, .8, e); }, E.cubicIn);
+A(TK, FS, 1.2, (c, e, p) => { c.o = 1; const q = E.inOut(p); c.ry = 180 * q; c.x = AX * e; c.y = AY * e - 70 * Math.sin(Math.PI * q); c.s = lerp(1, AS, e); }, E.expoInOut);
+A(TK, FS + 1.2, .01, (c) => { c.o = 0; c.ry = 180; c.x = AX; c.y = AY; c.s = AS; }, E.lin);   // hard swap: opacity < 1 would flatten the 3D flip
+cue('cut', FS);
+const WVD = 1.3, blk = $('#blk'), band = $('#band');
 const edgeP = (p, x) => lerp(2060, -240, E.expoInOut(p)) + 72 * Math.sin(Math.PI * p) * Math.sin(x / 140 - p * 9);
 const poly = (p, off) => { const pts = ['-80px -400px', '1160px -400px']; for (let x = 1160; x >= -80; x -= 40) pts.push(`${x}px ${edgeP(p, x) + off}px`); return `polygon(${pts.join(',')})`; };
 tw('wave', WV0, WVD, (e, p) => { blk.style.clipPath = poly(p, 0); band.style.clipPath = poly(p, 84); band.style.opacity = p >= 1 ? 0 : 1; blk.style.visibility = p >= 1 ? 'hidden' : 'visible'; }, E.lin);
@@ -231,7 +232,7 @@ const dist = i => Math.hypot(slot2(i)[0] - slot2(A0)[0], slot2(i)[1] - slot2(A0)
 // S2: avatar0 is the card's circle; the rest bloom out of it
 {
   const t0 = T[1];
-  const a = AV[A0]; A(a.w, 3.95, .01, (c) => { c.o = 1; }, E.lin);
+  const a = AV[A0]; A(a.w, FS + 1.2, .01, (c) => { c.o = 1; }, E.lin);
   AV.forEach(v => {
     if (v.i === A0) return;
     const dx = slot2(A0)[0] - slot2(v.i)[0], dy = slot2(A0)[1] - slot2(v.i)[1], dl = .18 + dist(v.i) / 1400;
