@@ -145,8 +145,8 @@ const D_TAIL_CHECK = `(() => {
 })()`;
 
 
-// Декор поля для текста. Режимы: tint — бледные формы; lines — тонкие контуры; tint+lines — оба слоя.
-const DECOR_MODE = process.env.DECOR || data.decor || 'tint';
+// Декор поля для текста. Режимы: none — чистое поле (по умолчанию); tint — бледные формы; lines — тонкие контуры; tint+lines — оба слоя.
+const DECOR_MODE = process.env.DECOR || data.decor || 'none';
 const DECOR_JS = `((mode) => {
   const svg = document.querySelector('.deco'); if (!svg) return null;
   const NS = 'http://www.w3.org/2000/svg';
