@@ -145,98 +145,67 @@ const D_TAIL_CHECK = `(() => {
 })()`;
 
 
-const DECOR_JS = `(() => {
+// Декор поля для текста. Режимы: tint — бледные формы; lines — тонкие контуры; tint+lines — оба слоя.
+const DECOR_MODE = process.env.DECOR || data.decor || 'tint';
+const DECOR_JS = `((mode) => {
   const svg = document.querySelector('.deco'); if (!svg) return null;
   const NS = 'http://www.w3.org/2000/svg';
   let h = 2166136261; for (const c of svg.dataset.seed) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
   let a = h >>> 0; const rnd = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const R = (lo, hi) => lo + (hi - lo) * rnd();
   const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
-  // Catmull-Rom -> cubic Bezier
   function cr(pts, closed) {
     const n = pts.length, P = i => closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))];
     let d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
-    const last = closed ? n : n - 1;
-    for (let i = 0; i < last; i++) {
+    for (let i = 0; i < (closed ? n : n - 1); i++) {
       const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
-      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
       d += 'C' + [c1, c2, p2].map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
     }
     return d + (closed ? 'Z' : '');
   }
-  function blob(cx, cy, r, lump) {
-    const k = [2, 3, 5].map(f => [f, R(-lump, lump), R(0, 6.28)]);
-    const pts = [];
-    for (let i = 0; i < 14; i++) { const t = i / 14 * 6.283; let rr = r; for (const [f, am, ph] of k) rr += r * am * Math.sin(f * t + ph); pts.push([cx + rr * Math.cos(t), cy + rr * Math.sin(t)]); }
-    return cr(pts, true);
+  // форма = набор точек; контуры получаются масштабированием к центру
+  function blobPts(cx, cy, r, lump) {
+    const k = [2, 3, 5].map(f => [f, R(-lump, lump), R(0, 6.28)]), pts = [];
+    for (let i = 0; i < 16; i++) { const t = i / 16 * 6.283; let rr = r; for (const [f, am, ph] of k) rr += r * am * Math.sin(f * t + ph); pts.push([cx + rr * Math.cos(t), cy + rr * Math.sin(t)]); }
+    return { pts, c: [cx, cy] };
   }
-  function blobE(cx, cy, rx, ry, lump) {
-    const k = [2, 3, 4].map(f => [f, R(-lump, lump), R(0, 6.28)]);
-    const pts = [];
-    for (let i = 0; i < 18; i++) { const t = i / 18 * 6.283; let m = 1; for (const [f, am, ph] of k) m += am * Math.sin(f * t + ph); pts.push([cx + rx * m * Math.cos(t), cy + ry * m * Math.sin(t)]); }
-    return cr(pts, true);
+  function wormPts(x0, y0, x1, y1, wig, n) {
+    const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, pts = [];
+    for (let i = 0; i <= n; i++) { const t = i / n, o = (i === 0 || i === n) ? 0 : R(0.5, 1) * wig * (i % 2 ? 1 : -1); pts.push([x0 + dx * t + nx * o, y0 + dy * t + ny * o]); }
+    return pts;
   }
-  function worm(x0, y0, x1, y1, wig, n) {
-    const pts = []; const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
-    for (let i = 0; i <= n; i++) { const t = i / n, o = (i === 0 || i === n) ? 0 : R(-wig, wig) * (i % 2 ? 1 : -1); pts.push([x0 + dx * t + nx * o, y0 + dy * t + ny * o]); }
-    return cr(pts, false);
+  const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; };
+  const scale = (b, s) => b.pts.map(([x, y]) => [b.c[0] + (x - b.c[0]) * s, b.c[1] + (y - b.c[1]) * s]);
+  const tint = '#e2e8ff', ln = { fill: 'none', stroke: accent, 'stroke-opacity': 0.32, 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+  const T = mode.includes('tint'), Lw = mode.includes('lines');
+  // крупное пятно справа, уходит за край
+  const b1 = blobPts(R(1010, 1080), R(170, 280), R(150, 185), 0.2);
+  // пятно сверху, срезано верхним краем
+  const b2 = blobPts(R(420, 640), R(-40, -15), R(80, 105), 0.24);
+  // толстые трубки: снизу слева и снизу справа
+  const w1 = wormPts(R(-60, -20), R(400, 480), R(330, 470), R(590, 620), R(50, 80), 4), ww1 = R(56, 70);
+  const w2 = wormPts(R(700, 800), R(600, 620), R(1120, 1140), R(420, 480), R(30, 50), 3), ww2 = R(40, 52);
+  if (T) {
+    el('path', { d: cr(b1.pts, true), fill: tint }); el('path', { d: cr(b2.pts, true), fill: tint });
+    for (const [w, ww] of [[w1, ww1], [w2, ww2]]) el('path', { d: cr(w, false), fill: 'none', stroke: tint, 'stroke-width': ww, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
   }
-  const add = (d, attrs) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); for (const k in attrs) p.setAttribute(k, attrs[k]); svg.appendChild(p); return p; };
-  const tint = '#dfe6ff';
-  const fill = c => ({ fill: c }), line = (c, w) => ({ fill: 'none', stroke: c, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
-  // --- светлый слой: под текстом, уходит за края
-  add(blob(R(1000, 1090), R(150, 260), R(120, 160), 0.22), fill(tint));
-  add(worm(R(-40, -10), R(430, 520), R(260, 420), R(560, 600), R(40, 70), 4), line(tint, R(46, 62)));
-  add(blob(R(380, 560), R(-30, -10), R(60, 90), 0.25), fill(tint));
-  add(worm(R(760, 840), R(580, 600), R(1100, 1120), R(380, 440), R(30, 50), 3), line(tint, R(34, 48)));
-  // --- яркий слой: только в пустых зонах
-  const box = el => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top - 540, r: r.right, b: r.bottom - 540 }; };
-  const rg = document.createRange(); rg.selectNodeContents(document.querySelector('h2')); const tb = rg.getBoundingClientRect();
-  const titleR = tb.right, titleB = tb.bottom - 540;
-  const rs = document.createRange(); rs.selectNodeContents(document.querySelector('.dt span')); const dtR = rs.getBoundingClientRect().right;
-  const pt = document.createRange(); pt.selectNodeContents(document.querySelector('p')); const pRects = [...pt.getClientRects()].map(r => ({ l: r.left, t: r.top - 540, r: r.right, b: r.bottom - 540 }));
-  const descB = Math.max(...pRects.map(r => r.b));
-  const dtB = (() => { const r = rs.getBoundingClientRect(); return { l: 64, t: r.top - 540, r: r.right, b: r.bottom - 540 }; })();
-  const texts = [...pRects, { l: 64, t: 48, r: titleR, b: titleB }, dtB, box(document.querySelector('.ad'))];
-  const hitOf = el => {
-    const b = el.getBoundingClientRect(); const sw = Math.max(0, ...[el, ...el.querySelectorAll('*')].map(x => parseFloat(x.getAttribute('stroke-width') || 0))) / 2;
-    const e = { l: b.left - sw - 14, t: b.top - 540 - sw - 14, r: b.right + sw + 14, b: b.bottom - 540 + sw + 14 };
-    return texts.filter(t => e.l < t.r && e.r > t.l && e.t < t.b && e.b > t.t).map(t => [Math.round(e.l), Math.round(e.t), Math.round(t.l), Math.round(t.t)]);
-  };
-  const accents = [], hits = [];
-  function place(make) {
-    for (let i = 0; i < 40; i++) { const el = make(); if (!hitOf(el).length) { accents.push(el); return; } el.remove(); }
-  }
-  // справа от названия: пятно, уходящее за правый край
-  if (1080 - titleR > 200) place(() => { const r = R(38, 48); return add(blob(R(Math.max(titleR + 90, 1040), 1075), R(66, 80), r, 0.2), fill(accent)); });
-  // S-трубка: от свободного места после последней строки описания вниз к строке даты и за правый край
-  const pathHits = (pth, rad) => {
-    const L = pth.getTotalLength(), out = [];
-    for (let d = 0; d <= L; d += 3) {
-      const q = pth.getPointAtLength(d);
-      for (const t of texts) { const dx = Math.max(t.l - q.x, 0, q.x - t.r), dy = Math.max(t.t - q.y, 0, q.y - t.b); if (Math.hypot(dx, dy) < rad) { out.push([Math.round(q.x), Math.round(q.y), Math.round(t.l), Math.round(t.t)]); break; } }
-      if (out.length) break;
+  if (Lw) {
+    // контуры вокруг пятен: снаружи и внутри, как волны
+    for (const s of (T ? [1.12, 1.26] : [1, 0.8, 0.6])) { el('path', { d: cr(scale(b1, s), true), ...ln }); }
+    for (const s of (T ? [1.18] : [1, 0.72])) { el('path', { d: cr(scale(b2, s), true), ...ln }); }
+    // трубки: две параллельные линии по краям (полая трубка) + осевая
+    for (const [w, ww] of [[w1, ww1], [w2, ww2]]) {
+      const d = cr(w, false);
+      if (T) { el('path', { d, ...ln, 'stroke-width': ww + 26 }).setAttribute('stroke-opacity', 0); }
+      const outer = el('path', { d, fill: 'none', stroke: accent, 'stroke-opacity': 0.32, 'stroke-width': ww + (T ? 24 : 4), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+      const inner = el('path', { d, fill: 'none', stroke: T ? tint : '#f3f5ff', 'stroke-width': ww + (T ? 20 : 0), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+      if (T) el('path', { d, fill: 'none', stroke: tint, 'stroke-width': ww, 'stroke-linecap': 'round' });
+      else el('path', { d, ...ln, 'stroke-dasharray': '2 10' });
     }
-    return out;
-  };
-  const lastLine = pRects.reduce((m, r) => r.b > m.b + 1 ? r : (Math.abs(r.b - m.b) < 1 && r.r > m.r ? r : m), pRects[0]);
-  const yDt = (dtB.t + dtB.b) / 2;
-  let tube = null;
-  for (let i = 0; i < 60 && !tube; i++) {
-    const w = R(24, 30), x0 = Math.max(lastLine.r, dtR) + R(60, 110), y0 = lastLine.t + w * 0.85 + R(16, 22);
-    if (x0 > 900) break;
-    const pts = [[x0, y0], [x0 + R(70, 110), yDt + R(6, 14)], [x0 + R(220, 280), yDt - R(4, 14)], [1130, yDt + R(-6, 10)]];
-    const g = document.createElementNS(NS, 'g'); svg.appendChild(g);
-    const pth = document.createElementNS(NS, 'path'); pth.setAttribute('d', cr(pts, false));
-    for (const [k, v] of Object.entries(line(accent, w))) pth.setAttribute(k, v); g.appendChild(pth);
-    const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', x0); c.setAttribute('cy', y0); c.setAttribute('r', w * 0.85); c.setAttribute('fill', accent); g.appendChild(c);
-    if (pathHits(pth, w * 0.85 + 14).length) g.remove(); else tube = g;
   }
-  if (tube) accents.push(tube);
-  for (const el of accents) hits.push(...(el.tagName === 'g' ? pathHits(el.querySelector('path'), parseFloat(el.querySelector('circle').getAttribute('r')) + 14) : hitOf(el)));
-  return { accents: accents.length, hits };
-})()`;
+  return { mode, shapes: svg.childNodes.length };
+})(${JSON.stringify(DECOR_MODE)})`;
 
 (async () => {
   const browser = await chromium.launch();

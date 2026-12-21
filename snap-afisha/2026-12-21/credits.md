@@ -4,7 +4,7 @@
 
 | Карточка | Файл | Источник | Автор / правообладатель | Обработка |
 |---|---|---|---|---|
-| 02_katki | photos/katki.jpg | https://newsgomel.by/news/society/v-gomele-otkrylsya-sezon-kataniya-na-konkakh_234169.html (одно из фото в тексте статьи, каток с баннером «Счастливого Нового года и Рождества») | © «Гомельские ведомости», newsgomel.by | вырезан фрагмент 330×330 без людей и без водяного знака, увеличен до 540×540. Автора стоит указать в посте |
+| 02_katki | photos/katki.jpg | изображение прислал редактор (коньки на льду; по данным progomel.by/top/2026/12/950855.html это фото stock.adobe.com) | уточнить лицензию у редактора | квадрат 800×800 из центра 1200×800 |
 | 03_golodnye-igry | photos/golodnye-igry.jpg | https://gomelkino.by/uploads/events/3X2KH45LC.jpg (официальный постер на gomelkino.by) | Lionsgate / прокатчик | постер целиком с названием, по бокам размытый фон из того же постера. На постере актёры, поставлен по просьбе редактора |
 | 04_retro-novyj-god | photos/retro-novyj-god.jpg | https://progomel.by/wp-content/uploads/2026/12/ретрно-нг.jpg (афиша выставки из progomel.by/top/2026/12/951629.html) | проект Kukla (афиша организатора) | квадрат 800×800 из центра |
 
