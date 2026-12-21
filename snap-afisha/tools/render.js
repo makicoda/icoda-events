@@ -64,7 +64,9 @@ body{width:1080px;height:1080px;overflow:hidden}
 .s{font:600 30px Manrope,system-ui,sans-serif;letter-spacing:.1em;color:#fff;text-transform:uppercase}
 .ph{position:absolute;left:540px;top:0;width:540px;height:540px;overflow:hidden;background:#c9d6ff}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
-.bt{position:absolute;left:0;top:540px;width:1080px;height:540px;padding:48px 64px 64px;display:flex;flex-direction:column}
+.bt{position:absolute;left:0;top:540px;width:1080px;height:540px;padding:48px 64px 64px;display:flex;flex-direction:column;overflow:hidden}
+.bt>*:not(.deco){position:relative;z-index:1}
+.deco{position:absolute;left:0;top:0;width:1080px;height:540px;z-index:0}
 h2{font:700 64px/1.05 Oswald,Impact,sans-serif;letter-spacing:.02em;color:var(--accent);text-transform:uppercase;white-space:nowrap}
 p{margin-top:18px;flex:1;overflow:hidden;font:600 25px/1.35 Manrope,system-ui,sans-serif;letter-spacing:.02em;color:#1a1f36;text-transform:uppercase}
 .dt{display:flex;align-items:center;gap:14px;height:36px;margin-bottom:36px}
@@ -74,7 +76,7 @@ p{margin-top:18px;flex:1;overflow:hidden;font:600 25px/1.35 Manrope,system-ui,sa
 </style></head><body style="--accent:${ACCENT}"><div class="ev">
 <div class="blk"><div class="t"><div class="h"><span>Афиша</span><span>недели</span></div><div class="s">SNAP | Гомель</div></div></div>
 <div class="ph">${img}</div>
-<div class="bt"><h2>${esc(e.title)}</h2><p>${esc(e.desc)}</p>
+<div class="bt"><svg class="deco" viewBox="0 0 1080 540" data-seed="${esc(e.slug)}"></svg><h2>${esc(e.title)}</h2><p>${esc(e.desc)}</p>
 <div class="dt"><svg width="32" height="32" viewBox="0 0 32 32"><rect x="4" y="7" width="24" height="21" rx="5" fill="none" stroke="var(--accent)" stroke-width="3"/><path d="M4 14h24M10 3v7M22 3v7" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/></svg><span>${esc(e.date)}</span></div>
 <div class="ad"><svg width="46" height="60" viewBox="0 0 46 60" style="flex-shrink:0"><path d="M23 2C11.4 2 2 11.2 2 22.6 2 37.5 23 58 23 58s21-20.5 21-35.4C44 11.2 34.6 2 23 2z" fill="var(--accent)"/><circle cx="23" cy="22.5" r="7.5" fill="#f3f5ff"/></svg><div class="pill">${esc(e.address)}</div></div>
 </div></div></body></html>`;
@@ -142,6 +144,100 @@ const D_TAIL_CHECK = `(() => {
   return { dDesc, results, lines: Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight)) };
 })()`;
 
+
+const DECOR_JS = `(() => {
+  const svg = document.querySelector('.deco'); if (!svg) return null;
+  const NS = 'http://www.w3.org/2000/svg';
+  let h = 2166136261; for (const c of svg.dataset.seed) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  let a = h >>> 0; const rnd = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const R = (lo, hi) => lo + (hi - lo) * rnd();
+  const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+  // Catmull-Rom -> cubic Bezier
+  function cr(pts, closed) {
+    const n = pts.length, P = i => closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))];
+    let d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+    const last = closed ? n : n - 1;
+    for (let i = 0; i < last; i++) {
+      const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += 'C' + [c1, c2, p2].map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
+    }
+    return d + (closed ? 'Z' : '');
+  }
+  function blob(cx, cy, r, lump) {
+    const k = [2, 3, 5].map(f => [f, R(-lump, lump), R(0, 6.28)]);
+    const pts = [];
+    for (let i = 0; i < 14; i++) { const t = i / 14 * 6.283; let rr = r; for (const [f, am, ph] of k) rr += r * am * Math.sin(f * t + ph); pts.push([cx + rr * Math.cos(t), cy + rr * Math.sin(t)]); }
+    return cr(pts, true);
+  }
+  function blobE(cx, cy, rx, ry, lump) {
+    const k = [2, 3, 4].map(f => [f, R(-lump, lump), R(0, 6.28)]);
+    const pts = [];
+    for (let i = 0; i < 18; i++) { const t = i / 18 * 6.283; let m = 1; for (const [f, am, ph] of k) m += am * Math.sin(f * t + ph); pts.push([cx + rx * m * Math.cos(t), cy + ry * m * Math.sin(t)]); }
+    return cr(pts, true);
+  }
+  function worm(x0, y0, x1, y1, wig, n) {
+    const pts = []; const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+    for (let i = 0; i <= n; i++) { const t = i / n, o = (i === 0 || i === n) ? 0 : R(-wig, wig) * (i % 2 ? 1 : -1); pts.push([x0 + dx * t + nx * o, y0 + dy * t + ny * o]); }
+    return cr(pts, false);
+  }
+  const add = (d, attrs) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); for (const k in attrs) p.setAttribute(k, attrs[k]); svg.appendChild(p); return p; };
+  const tint = '#dfe6ff';
+  const fill = c => ({ fill: c }), line = (c, w) => ({ fill: 'none', stroke: c, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+  // --- светлый слой: под текстом, уходит за края
+  add(blob(R(1000, 1090), R(150, 260), R(120, 160), 0.22), fill(tint));
+  add(worm(R(-40, -10), R(430, 520), R(260, 420), R(560, 600), R(40, 70), 4), line(tint, R(46, 62)));
+  add(blob(R(380, 560), R(-30, -10), R(60, 90), 0.25), fill(tint));
+  add(worm(R(760, 840), R(580, 600), R(1100, 1120), R(380, 440), R(30, 50), 3), line(tint, R(34, 48)));
+  // --- яркий слой: только в пустых зонах
+  const box = el => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top - 540, r: r.right, b: r.bottom - 540 }; };
+  const rg = document.createRange(); rg.selectNodeContents(document.querySelector('h2')); const tb = rg.getBoundingClientRect();
+  const titleR = tb.right, titleB = tb.bottom - 540;
+  const rs = document.createRange(); rs.selectNodeContents(document.querySelector('.dt span')); const dtR = rs.getBoundingClientRect().right;
+  const pt = document.createRange(); pt.selectNodeContents(document.querySelector('p')); const pRects = [...pt.getClientRects()].map(r => ({ l: r.left, t: r.top - 540, r: r.right, b: r.bottom - 540 }));
+  const descB = Math.max(...pRects.map(r => r.b));
+  const dtB = (() => { const r = rs.getBoundingClientRect(); return { l: 64, t: r.top - 540, r: r.right, b: r.bottom - 540 }; })();
+  const texts = [...pRects, { l: 64, t: 48, r: titleR, b: titleB }, dtB, box(document.querySelector('.ad'))];
+  const hitOf = el => {
+    const b = el.getBoundingClientRect(); const sw = Math.max(0, ...[el, ...el.querySelectorAll('*')].map(x => parseFloat(x.getAttribute('stroke-width') || 0))) / 2;
+    const e = { l: b.left - sw - 14, t: b.top - 540 - sw - 14, r: b.right + sw + 14, b: b.bottom - 540 + sw + 14 };
+    return texts.filter(t => e.l < t.r && e.r > t.l && e.t < t.b && e.b > t.t).map(t => [Math.round(e.l), Math.round(e.t), Math.round(t.l), Math.round(t.t)]);
+  };
+  const accents = [], hits = [];
+  function place(make) {
+    for (let i = 0; i < 40; i++) { const el = make(); if (!hitOf(el).length) { accents.push(el); return; } el.remove(); }
+  }
+  // справа от названия: пятно, уходящее за правый край
+  if (1080 - titleR > 200) place(() => { const r = R(38, 48); return add(blob(R(Math.max(titleR + 90, 1040), 1075), R(66, 80), r, 0.2), fill(accent)); });
+  // S-трубка: от свободного места после последней строки описания вниз к строке даты и за правый край
+  const pathHits = (pth, rad) => {
+    const L = pth.getTotalLength(), out = [];
+    for (let d = 0; d <= L; d += 3) {
+      const q = pth.getPointAtLength(d);
+      for (const t of texts) { const dx = Math.max(t.l - q.x, 0, q.x - t.r), dy = Math.max(t.t - q.y, 0, q.y - t.b); if (Math.hypot(dx, dy) < rad) { out.push([Math.round(q.x), Math.round(q.y), Math.round(t.l), Math.round(t.t)]); break; } }
+      if (out.length) break;
+    }
+    return out;
+  };
+  const lastLine = pRects.reduce((m, r) => r.b > m.b + 1 ? r : (Math.abs(r.b - m.b) < 1 && r.r > m.r ? r : m), pRects[0]);
+  const yDt = (dtB.t + dtB.b) / 2;
+  let tube = null;
+  for (let i = 0; i < 60 && !tube; i++) {
+    const w = R(24, 30), x0 = Math.max(lastLine.r, dtR) + R(60, 110), y0 = lastLine.t + w * 0.85 + R(16, 22);
+    if (x0 > 900) break;
+    const pts = [[x0, y0], [x0 + R(70, 110), yDt + R(6, 14)], [x0 + R(220, 280), yDt - R(4, 14)], [1130, yDt + R(-6, 10)]];
+    const g = document.createElementNS(NS, 'g'); svg.appendChild(g);
+    const pth = document.createElementNS(NS, 'path'); pth.setAttribute('d', cr(pts, false));
+    for (const [k, v] of Object.entries(line(accent, w))) pth.setAttribute(k, v); g.appendChild(pth);
+    const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', x0); c.setAttribute('cy', y0); c.setAttribute('r', w * 0.85); c.setAttribute('fill', accent); g.appendChild(c);
+    if (pathHits(pth, w * 0.85 + 14).length) g.remove(); else tube = g;
+  }
+  if (tube) accents.push(tube);
+  for (const el of accents) hits.push(...(el.tagName === 'g' ? pathHits(el.querySelector('path'), parseFloat(el.querySelector('circle').getAttribute('r')) + 14) : hitOf(el)));
+  return { accents: accents.length, hits };
+})()`;
+
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1080, height: 1080 }, deviceScaleFactor: 1 });
@@ -171,6 +267,7 @@ const D_TAIL_CHECK = `(() => {
       const c = document.querySelector('.day').getBoundingClientRect();
       return { cell: [Math.round(c.width), Math.round(c.height)] };
     }));
+    if (j.kind === 'event') r.decor = await page.evaluate(DECOR_JS);
     r.dTail = await page.evaluate(D_TAIL_CHECK);
     await page.screenshot({ path: path.join(weekDir, j.file + '.png'), clip: { x: 0, y: 0, width: 1080, height: 1080 } });
     report.push({ file: j.file + '.png', ...r });
