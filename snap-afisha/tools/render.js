@@ -33,18 +33,18 @@ function coverHtml(c) {
 ${FONTS}
 *{box-sizing:border-box;margin:0;padding:0}
 body{width:1080px;height:1080px;overflow:hidden}
-.cover{position:relative;width:1080px;height:1080px;background:var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:44px}
-h1{font:700 156px/1.1 Oswald,Impact,sans-serif;letter-spacing:.01em;color:#fff;text-transform:uppercase;text-align:center}
+.cover{position:relative;width:1080px;height:1080px;background:var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:36px}
+h1{font:700 116px/1.1 Oswald,Impact,sans-serif;letter-spacing:.01em;color:#fff;text-transform:uppercase;text-align:center}
 h1 span{display:block}
-.grp{display:flex;flex-direction:column;align-items:center;gap:22px}
-.win{display:flex;align-items:center;gap:34px;background:#fff;border-radius:28px;padding:20px 48px}
-.win i{font:700 140px/1 Oswald,Impact,sans-serif;color:#111;font-style:normal}
-.arrow{width:84px;height:84px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.mon{font:700 30px Manrope,system-ui,sans-serif;letter-spacing:.08em;color:#fff;text-transform:uppercase}
-.brand{position:absolute;left:0;right:0;bottom:64px;text-align:center;font:600 30px Manrope,system-ui,sans-serif;letter-spacing:.1em;color:#fff;text-transform:uppercase}
+.grp{display:flex;flex-direction:column;align-items:center;gap:18px}
+.win{display:flex;align-items:center;gap:24px;background:#fff;border-radius:24px;padding:16px 34px}
+.win i{font:700 104px/1 Oswald,Impact,sans-serif;color:#111;font-style:normal}
+.arrow{width:64px;height:64px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mon{font:700 28px Manrope,system-ui,sans-serif;letter-spacing:.08em;color:#fff;text-transform:uppercase}
+.brand{position:absolute;left:0;right:0;bottom:64px;text-align:center;font:600 28px Manrope,system-ui,sans-serif;letter-spacing:.1em;color:#fff;text-transform:uppercase}
 </style></head><body style="--accent:${ACCENT}"><div class="cover">
 <h1><span>Афиша</span><span>недели</span></h1>
-<div class="grp"><div class="win"><i>${c.from}</i><div class="arrow"><svg width="38" height="38" viewBox="0 0 30 30"><path d="M4 15h22M17 6l9 9-9 9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><i>${c.to}</i></div>
+<div class="grp"><div class="win"><i>${c.from}</i><div class="arrow"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M4 15h22M17 6l9 9-9 9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><i>${c.to}</i></div>
 <div class="mon">${esc(c.month)}</div></div>
 <div class="brand">SNAP | Гомель</div>
 </div></body></html>`;
@@ -233,7 +233,8 @@ const DECOR_JS = `((mode) => {
     }));
     else Object.assign(r, await page.evaluate(() => {
       const u = ['h1', '.win', '.mon', '.brand'].map(q => { const rg = document.createRange(); rg.selectNodeContents(document.querySelector(q)); const r = q === '.win' ? document.querySelector(q).getBoundingClientRect() : rg.getBoundingClientRect(); return [q, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; });
-      return { boxes: u };
+      const safe = u.every(([, l, , r]) => l >= 320 && r <= 760);
+      return { boxes: u, safe };
     }));
     if (j.kind === 'event') r.decor = await page.evaluate(DECOR_JS);
     r.dTail = await page.evaluate(D_TAIL_CHECK);
