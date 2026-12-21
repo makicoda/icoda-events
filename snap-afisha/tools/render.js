@@ -28,26 +28,26 @@ const FONTS = fontFaces();
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function coverHtml(c) {
-  const days = ['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'].map((d, i) => `<div class="day"><b>${d}</b><i>${c.days[i]}</i></div>`).join('');
+  // Обложка под превью альбома Telegram: всё в центральной колонне, края могут обрезаться.
   return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>
 ${FONTS}
 *{box-sizing:border-box;margin:0;padding:0}
 body{width:1080px;height:1080px;overflow:hidden}
-.cover{width:1080px;height:1080px;background:var(--accent);padding:64px;display:flex;flex-direction:column;gap:36px}
-.hd{display:flex;flex-direction:column;gap:12px}
-h1{font:700 124px/1.1 Oswald,Impact,sans-serif;letter-spacing:.01em;color:#fff;text-transform:uppercase}
-.sub{font:700 30px Manrope,system-ui,sans-serif;letter-spacing:.08em;color:#fff;text-transform:uppercase}
-.grid{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:16px}
-.day{background:#fff;border-radius:28px;padding:22px 24px;display:flex;flex-direction:column;justify-content:space-between}
-.day b{font:800 26px Manrope,system-ui,sans-serif;letter-spacing:.08em;color:var(--accent)}
-.day i{font:700 120px/1 Oswald,Impact,sans-serif;color:#111;font-style:normal}
-.last{position:relative;background:#111;border-radius:28px;overflow:hidden}
-.arrow{position:absolute;left:24px;top:24px;width:84px;height:84px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
+.cover{position:relative;width:1080px;height:1080px;background:var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:44px}
+h1{font:700 156px/1.1 Oswald,Impact,sans-serif;letter-spacing:.01em;color:#fff;text-transform:uppercase;text-align:center}
+h1 span{display:block}
+.grp{display:flex;flex-direction:column;align-items:center;gap:22px}
+.win{display:flex;align-items:center;gap:34px;background:#fff;border-radius:28px;padding:20px 48px}
+.win i{font:700 140px/1 Oswald,Impact,sans-serif;color:#111;font-style:normal}
+.arrow{width:84px;height:84px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mon{font:700 30px Manrope,system-ui,sans-serif;letter-spacing:.08em;color:#fff;text-transform:uppercase}
+.brand{position:absolute;left:0;right:0;bottom:64px;text-align:center;font:600 30px Manrope,system-ui,sans-serif;letter-spacing:.1em;color:#fff;text-transform:uppercase}
 </style></head><body style="--accent:${ACCENT}"><div class="cover">
-<div class="hd"><h1>Афиша недели</h1><div class="sub">${esc(c.range)}</div></div>
-<div class="grid">${days}
-<div class="last"><div class="arrow"><svg width="38" height="38" viewBox="0 0 30 30"><path d="M4 15h22M17 6l9 9-9 9" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
-</div></div></body></html>`;
+<h1><span>Афиша</span><span>недели</span></h1>
+<div class="grp"><div class="win"><i>${c.from}</i><div class="arrow"><svg width="38" height="38" viewBox="0 0 30 30"><path d="M4 15h22M17 6l9 9-9 9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><i>${c.to}</i></div>
+<div class="mon">${esc(c.month)}</div></div>
+<div class="brand">SNAP | Гомель</div>
+</div></body></html>`;
 }
 
 function eventHtml(e) {
@@ -136,8 +136,7 @@ const D_TAIL_CHECK = `(() => {
       // текст подзаголовка: верх его заглавных
       const cs = getComputedStyle(nxt);
       ctx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily.split(',')[0];
-      const tn = nxt.firstChild; const b3 = baselineOf(tn, 0);
-      nextTop = b3 - ctx.measureText(nxt.textContent.toUpperCase()).actualBoundingBoxAscent;
+      if (nxt.firstChild && nxt.firstChild.nodeType === 3) { const b3 = baselineOf(nxt.firstChild, 0); nextTop = b3 - ctx.measureText(nxt.textContent.toUpperCase()).actualBoundingBoxAscent; } else nextTop = nxt.getBoundingClientRect().top;
     }
     results.push({ tail: +tail.toFixed(1), nextTop: +nextTop.toFixed(1), gap: +(nextTop - tail).toFixed(1) });
   }
@@ -233,8 +232,8 @@ const DECOR_JS = `((mode) => {
         dt: document.querySelector('.dt').getBoundingClientRect().top, ad: document.querySelector('.ad').getBoundingClientRect().top };
     }));
     else Object.assign(r, await page.evaluate(() => {
-      const c = document.querySelector('.day').getBoundingClientRect();
-      return { cell: [Math.round(c.width), Math.round(c.height)] };
+      const u = ['h1', '.win', '.mon', '.brand'].map(q => { const rg = document.createRange(); rg.selectNodeContents(document.querySelector(q)); const r = q === '.win' ? document.querySelector(q).getBoundingClientRect() : rg.getBoundingClientRect(); return [q, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; });
+      return { boxes: u };
     }));
     if (j.kind === 'event') r.decor = await page.evaluate(DECOR_JS);
     r.dTail = await page.evaluate(D_TAIL_CHECK);
