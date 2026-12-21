@@ -11,6 +11,7 @@
   "license": "ISC",
   "dependencies": {
     "@fontsource/manrope": "^5.3.2",
-    "@fontsource/oswald": "^5.3.1"
+    "@fontsource/oswald": "^5.3.1",
+    "@twemoji/svg": "^15.0.0"
   }
 }

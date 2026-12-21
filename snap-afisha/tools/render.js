@@ -25,27 +25,40 @@ function fontFaces() {
   return css;
 }
 const FONTS = fontFaces();
+// Эмодзи картинками Twemoji (графика CC-BY 4.0): имя файла = кодпоинты без FE0F
+const emojiImg = ch => {
+  const cp = [...ch].map(c => c.codePointAt(0)).filter(c => c !== 0xfe0f).map(c => c.toString(16)).join('-');
+  return `<img src="file://${path.join(ROOT, 'node_modules/@twemoji/svg', cp + '.svg')}" alt="${ch}">`;
+};
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function coverHtml(c) {
-  // Обложка под превью альбома Telegram: всё в центральной колонне, края могут обрезаться.
+  // Обложка под превью альбома Telegram: всё в центральной полосе ~140–940 px, края могут обрезаться.
+  const names = ['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'];
+  const days = c.days.map((d, i) => {
+    const em = data.events.filter(e => (e.days || []).includes(i)).map(e => `<span>${emojiImg(e.emoji)}</span>`).join('');
+    return `<div class="day"><b>${names[i]}</b><i>${d}</i><s>${em}</s></div>`;
+  }).join('');
   return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>
 ${FONTS}
 *{box-sizing:border-box;margin:0;padding:0}
 body{width:1080px;height:1080px;overflow:hidden}
-.cover{position:relative;width:1080px;height:1080px;background:var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:44px}
-h1{font:700 156px/1.1 Oswald,Impact,sans-serif;letter-spacing:.01em;color:#fff;text-transform:uppercase;text-align:center}
+.cover{position:relative;width:1080px;height:1080px;background:var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center}
+h1{font:700 132px/1.1 Oswald,Impact,sans-serif;letter-spacing:.01em;color:#fff;text-transform:uppercase;text-align:center}
 h1 span{display:block}
-.grp{display:flex;flex-direction:column;align-items:center;gap:22px}
-.win{display:flex;align-items:center;gap:34px;background:#fff;border-radius:28px;padding:20px 48px}
-.win i{font:700 140px/1 Oswald,Impact,sans-serif;color:#111;font-style:normal}
-.arrow{width:84px;height:84px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.mon{font:700 30px Manrope,system-ui,sans-serif;letter-spacing:.08em;color:#fff;text-transform:uppercase}
+.sub{margin-top:16px;font:700 30px Manrope,system-ui,sans-serif;letter-spacing:.08em;color:#fff;text-transform:uppercase}
+.row{margin-top:44px;display:flex;gap:12px}
+.day{width:104px;height:236px;background:#fff;border-radius:22px;padding:18px 0 16px;display:flex;flex-direction:column;align-items:center}
+.day b{font:800 22px Manrope,system-ui,sans-serif;letter-spacing:.08em;color:var(--accent)}
+.day i{margin-top:6px;font:700 64px/1 Oswald,Impact,sans-serif;color:#111;font-style:normal}
+.day s{margin-top:auto;width:92px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;text-decoration:none}
+.day s span{width:42px;height:42px;border-radius:50%;background:#d9e2ff;display:flex;align-items:center;justify-content:center}
+.day s img{width:28px;height:28px;display:block}
 .brand{position:absolute;left:0;right:0;bottom:64px;text-align:center;font:600 30px Manrope,system-ui,sans-serif;letter-spacing:.1em;color:#fff;text-transform:uppercase}
 </style></head><body style="--accent:${ACCENT}"><div class="cover">
 <h1><span>Афиша</span><span>недели</span></h1>
-<div class="grp"><div class="win"><i>${c.from}</i><div class="arrow"><svg width="38" height="38" viewBox="0 0 30 30"><path d="M4 15h22M17 6l9 9-9 9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><i>${c.to}</i></div>
-<div class="mon">${esc(c.month)}</div></div>
+<div class="sub">${esc(c.range)}</div>
+<div class="row">${days}</div>
 <div class="brand">SNAP | Гомель</div>
 </div></body></html>`;
 }
@@ -232,8 +245,9 @@ const DECOR_JS = `((mode) => {
         dt: document.querySelector('.dt').getBoundingClientRect().top, ad: document.querySelector('.ad').getBoundingClientRect().top };
     }));
     else Object.assign(r, await page.evaluate(() => {
-      const u = ['h1', '.win', '.mon', '.brand'].map(q => { const rg = document.createRange(); rg.selectNodeContents(document.querySelector(q)); const r = q === '.win' ? document.querySelector(q).getBoundingClientRect() : rg.getBoundingClientRect(); return [q, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; });
-      return { boxes: u };
+      const emojiOk = [...document.querySelectorAll('.day img')].every(i => i.complete && i.naturalWidth > 0) && document.querySelectorAll('.day img').length;
+      const u = ['h1', '.sub', '.row', '.brand'].map(q => { const rg = document.createRange(); rg.selectNodeContents(document.querySelector(q)); const r = q === '.row' ? document.querySelector(q).getBoundingClientRect() : rg.getBoundingClientRect(); return [q, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; });
+      return { boxes: u, emojiOk };
     }));
     if (j.kind === 'event') r.decor = await page.evaluate(DECOR_JS);
     r.dTail = await page.evaluate(D_TAIL_CHECK);
